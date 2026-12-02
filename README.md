@@ -10,13 +10,13 @@ env\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env        (fill in the live server's values)
 python manage.py test         (in-memory database, never the real one)
-python manage.py runserver 8002
+python manage.py runserver 8001
 ```
 
 On the server, behind IIS (one line, in the project folder):
 
 ```
-env\Scripts\waitress-serve.exe --listen=127.0.0.1:8002 --threads=16 --trusted-proxy=127.0.0.1 --trusted-proxy-headers="x-forwarded-for x-forwarded-proto" config.wsgi:application
+env\Scripts\waitress-serve.exe --listen=127.0.0.1:8001 --threads=16 --trusted-proxy=127.0.0.1 --trusted-proxy-headers="x-forwarded-for x-forwarded-proto" config.wsgi:application
 ```
 
 Keep both `--trusted-proxy` options: without them waitress drops the visitor's address that IIS passes on, and
