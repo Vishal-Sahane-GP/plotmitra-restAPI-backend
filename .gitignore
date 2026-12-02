@@ -1,0 +1,10 @@
+.env
+env/
+__pycache__/
+*.pyc
+*.log
+uploads/
+uploaded_photos/
+tile_cache/
+.idea/
+.vscode/
