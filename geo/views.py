@@ -2,10 +2,12 @@
 Map layers from GeoServer (WMS), height profile between two points, and which layers a shape touches
 (FastAPI's wms.py, slopeanalysis.py, spatial_intersect.py, getdpinfo.py)
 """
+import logging
 from math import atan2, cos, radians, sin, sqrt
 
 import requests
 from django.conf import settings
+from django.db import transaction
 from django.http import HttpResponse
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -17,6 +19,8 @@ from common.validation import parse_body, parse_query
 from geo.schemas import IntersectRequest, IntersectResponse, ProfileQuery
 from geo.services import spatial
 from payments.services.limits import use_feature
+
+logger = logging.getLogger(__name__)
 
 
 class Wms(APIView):
@@ -54,18 +58,34 @@ def evenly_spaced(start: float, stop: float, count: int) -> list[float]:
     return values
 
 
+def ground_heights(locations: str) -> list[dict]:
+    """opentopodata.org's answer for "lat,lng|lat,lng|..."; a readable error when it cannot give one"""
+    try:
+        answer = requests.get(f"{settings.ELEVATION_API_URL}?locations={locations}", timeout=5)
+        answer.raise_for_status()
+        results = answer.json()["results"]
+    except (requests.RequestException, ValueError, KeyError) as e:
+        logger.warning("Elevation service failed: %s", type(e).__name__)
+        raise ApiError(503, "Elevation service is not available right now. Please check your internet connection and try again.")
+    if not results or any(r["elevation"] is None for r in results):
+        raise ApiError(404, "No elevation data for this area.")
+    return results
+
+
 class SlopeProfile(APIView):
     """Ground height at evenly spaced points from A to B (from opentopodata.org)"""
 
     def get(self, request):
         current_user = get_current_user(request)
         query = parse_query(request, ProfileQuery)
-        use_feature(get_user(current_user).id, "elevation")
+        user = get_user(current_user)
 
         lats = evenly_spaced(query.lat1, query.lat2, query.points)
         lngs = evenly_spaced(query.lng1, query.lng2, query.points)
         locations = "|".join(f"{lat},{lng}" for lat, lng in zip(lats, lngs))
-        data = requests.get(f"{settings.ELEVATION_API_URL}?locations={locations}", timeout=5).json()
+        with transaction.atomic():  # a failed lookup is undone, so it does not use up a free try
+            use_feature(user.id, "elevation")
+            results = ground_heights(locations)
 
         total = distance_m(query.lat1, query.lng1, query.lat2, query.lng2)
         points = [{
@@ -73,7 +93,7 @@ class SlopeProfile(APIView):
             "lng": r["location"]["lng"],
             "elevation": r["elevation"],
             "distance": i * (total / (query.points - 1)),
-        } for i, r in enumerate(data["results"])]
+        } for i, r in enumerate(results)]
         return Response({
             "points": points,
             "total_distance": total,
