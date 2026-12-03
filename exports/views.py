@@ -7,6 +7,7 @@ import logging
 import os
 import threading
 import time
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote, urlencode
 
 from django.http import HttpResponse
@@ -15,6 +16,7 @@ from rest_framework.views import APIView
 from accounts.services.tokens import get_current_user
 from accounts.services.users import get_user
 from common.exceptions import ApiError
+from common.rate_limit import PublicView, over_limit
 from common.validation import parse_body, parse_query
 from exports.schemas import DpPdfRequest, GutKmlQuery, KmlRequest, PdfRequest
 from exports.services import dp_report, gut_map, queries
@@ -27,6 +29,15 @@ KML_TYPE = "application/vnd.google-earth.kml+xml"
 
 # matplotlib (DP map) is not safe to use from two threads at once; FastAPI ran one at a time too
 DP_MAP_LOCK = threading.Lock()
+
+PDFS_PER_DAY = 20  # for one user on any plan, map PDF and DP report together
+INDIA = timezone(timedelta(hours=5, minutes=30))
+
+
+def count_pdf(current_user: dict) -> None:
+    """Counts one PDF; 429 above the daily limit. The day changes at midnight in India."""
+    if over_limit(f"pdf:{current_user['mobile']}:{datetime.now(INDIA).date()}", PDFS_PER_DAY, 24 * 3600):
+        raise ApiError(429, f"You have reached today's limit of {PDFS_PER_DAY} PDF downloads. Please try again tomorrow.")
 
 
 def download(content: bytes, media_type: str, filename: str) -> HttpResponse:
@@ -73,6 +84,7 @@ class PdfGenerate(APIView):
         current_user = get_current_user(request)
         req = parse_body(request, PdfRequest)
         started = time.perf_counter()
+        count_pdf(current_user)  # first, so that a refused PDF does not use up one of the plan's downloads
         use_feature(get_user(current_user).id, "download")
         place = (req.gut_number, req.village, req.taluka, req.district)
         target_rows = queries.pdf_gut(*place)
@@ -91,11 +103,14 @@ class PdfGenerate(APIView):
                         f"gut_{req.gut_number}_{req.village}_{req.taluka}.pdf")
 
 
-class PublicGutKml(APIView):
+class PublicGutKml(PublicView):
     """
     No login: Google Earth opens this address itself (from the PDF's QR code) and cannot log in.
     Gives only the gut's boundary and number.
     """
+
+    limit_name = "public-kml"
+    per_minute = 20
 
     def get(self, request):
         query = parse_query(request, GutKmlQuery)
@@ -112,12 +127,13 @@ class PublicGutKml(APIView):
 class DpPdfGenerate(APIView):
     """
     The development plan report: map with DP layers, zones the gut is in, and land rates.
-    Needs a login (FastAPI did not ask for one; the apps and the website send it). Not counted as a download, as before.
+    Needs a login (FastAPI did not ask for one; the apps and the website send it). Not counted as one of the plan's downloads, as before; only in the daily PDF limit.
     """
 
     def post(self, request):
-        get_current_user(request)
+        current_user = get_current_user(request)
         req = parse_body(request, DpPdfRequest)
+        count_pdf(current_user)
         place = (req.gut_number, req.village, req.taluka, req.district)
         target_rows = queries.dp_gut(*place)
         if not target_rows:

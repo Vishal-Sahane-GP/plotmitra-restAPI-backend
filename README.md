@@ -59,7 +59,7 @@ Adding something new: see [docs/ADDING_A_FEATURE.md](docs/ADDING_A_FEATURE.md).
   The DP map also needs GeoServer's tile cache at localhost:8080 (missing tiles are drawn light grey over the photo).
 - Amenity survey: own database (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`; empty = routes answer 503) and `AMENITY_PHOTO_DIR`, the live
   `app/uploaded_photos` folder. Reading needs a login, changing an admin; FastAPI had no login. Photos: `/photos/<id>/<name>?token=...`.
-- Run one server process: the limits on login codes (`accounts/views.py`), feedback and account deletion are counted in its memory.
+- Run one server process: the limits on login codes (`accounts/views.py`), feedback, account deletion, PDFs per day (`exports/views.py`) and the routes without login (`PublicView` in `common/rate_limit.py`) are counted in its memory.
 - The DP report needs a login (FastAPI had none). Database queries are stopped after 2 minutes (`config/settings.py`).
 
 Not yet tried against a copy of the real database. Do not switch the server over before that.

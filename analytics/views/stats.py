@@ -117,10 +117,10 @@ class TrackHeartbeat(APIView):
 # ── statistics ────────────────────────────────────────────────────────────────
 
 class StatsOverview(APIView):
-    """The last N days (any logged-in user, as before: totals only, no personal data)"""
+    """The last N days: admins only (FastAPI allowed any logged-in user)"""
 
     def get(self, request):
-        get_current_user(request)
+        require_admin(request)
         cutoff = datetime.now(timezone.utc) - timedelta(days=parse_query(request, OverviewQuery).days)
         totals = rows("""
             SELECT COUNT(id) AS visits, COUNT(DISTINCT ip_address) AS visitors, AVG(session_duration) AS duration

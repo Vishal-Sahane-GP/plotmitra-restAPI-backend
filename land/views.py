@@ -9,6 +9,7 @@ from accounts.services.tokens import get_current_user
 from accounts.services.users import get_user
 from common.db import escape_like, fetch_all
 from common.exceptions import ApiError
+from common.rate_limit import PublicView
 from common.validation import parse_query
 from land.schemas import (
     DistrictsQuery,
@@ -26,7 +27,10 @@ from land.services.plots import same_plot
 from payments.services.limits import use_feature
 
 
-class SearchVillage(APIView):
+class SearchVillage(PublicView):
+    limit_name = "village-search"
+    per_hour = 60
+
     def get(self, request):
         query = parse_query(request, VillageSearchQuery)
         rows = fetch_all("bpmc", f"""
@@ -62,11 +66,13 @@ class SearchVillage(APIView):
         } for r in rows])
 
 
-class Lookup(APIView):
+class Lookup(PublicView):
     """
     Nothing sent -> districts; district -> talukas; + taluka -> villages; + village -> gut numbers;
     + gut -> the plot's shape
     """
+
+    limit_name = "plot-lookup"
 
     # parameter, column, name of the list in the reply
     LEVELS = (
@@ -152,7 +158,13 @@ class Owners(APIView):
 
 # ── /api/asr/... ──────────────────────────────────────────────────────────────
 
-class AsrRates(APIView):
+class AsrView(PublicView):
+    """All land rate routes share one count"""
+
+    limit_name = "asr"
+
+
+class AsrRates(AsrView):
     def get(self, request):
         query = parse_query(request, RatesQuery)
         taluka, village = asr.find_taluka_and_village(query.district, query.taluka, query.village, query.year)
@@ -174,12 +186,12 @@ class AsrRates(APIView):
         ).model_dump(mode="json"))
 
 
-class AsrYears(APIView):
+class AsrYears(AsrView):
     def get(self, request):
         return Response({"years": [r["year"] for r in fetch_all("asr", "SELECT year FROM asr_year ORDER BY year DESC")]})
 
 
-class AsrDistricts(APIView):
+class AsrDistricts(AsrView):
     def get(self, request):
         year = parse_query(request, DistrictsQuery).year
         rows = fetch_all("asr", f"""
@@ -190,14 +202,14 @@ class AsrDistricts(APIView):
         return Response({"districts": [r["name"] for r in rows]})
 
 
-class AsrTalukas(APIView):
+class AsrTalukas(AsrView):
     def get(self, request):
         query = parse_query(request, TalukasQuery)
         rows = fetch_all("asr", f"SELECT x.name {asr.TALUKAS_OF_DISTRICT} ORDER BY x.name", query.model_dump())
         return Response({"talukas": [r["name"] for r in rows]})
 
 
-class AsrVillages(APIView):
+class AsrVillages(AsrView):
     def get(self, request):
         query = parse_query(request, VillagesQuery)
         rows = fetch_all("asr", """
@@ -211,7 +223,7 @@ class AsrVillages(APIView):
         return Response({"villages": [r["name"] for r in rows]})
 
 
-class AsrGutNumbers(APIView):
+class AsrGutNumbers(AsrView):
     def get(self, request):
         query = parse_query(request, VillageYearQuery)
         taluka, village = asr.find_taluka_and_village(query.district, query.taluka, query.village, query.year)
@@ -230,7 +242,7 @@ class AsrGutNumbers(APIView):
         })
 
 
-class AsrRatesByGut(APIView):
+class AsrRatesByGut(AsrView):
     def get(self, request):
         query = parse_query(request, VillageYearQuery)
         taluka, village = asr.find_taluka_and_village(query.district, query.taluka, query.village, query.year)
