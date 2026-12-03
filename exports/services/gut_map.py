@@ -5,6 +5,7 @@ only the fonts folder moved (exports/fonts). The routes are in exports/views.py.
 """
 import io
 import json
+import logging
 import math
 import os
 import tempfile
@@ -13,6 +14,10 @@ import qrcode
 import requests
 import simplekml
 from PIL import Image
+
+from common.exceptions import ApiError
+
+logger = logging.getLogger(__name__)
 
 BASE_DIR  = os.path.dirname(os.path.abspath(__file__))
 FONT_DIR  = os.path.join(BASE_DIR, "fonts")
@@ -233,7 +238,8 @@ def build_pdf(target_rows, edge_rows, gut, village, taluka, district, buffer_met
         try:
             sat_img, tile_bounds = fetch_google_satellite(min_lon, min_lat, max_lon, max_lat)
         except Exception as e:
-            raise RuntimeError(f"Satellite tile fetch failed: {e}")
+            logger.warning(f"Satellite tile fetch failed: {e}")
+            raise ApiError(503, "The satellite photo could not be loaded. Please try again in a few minutes.")
 
         img_w, img_h = sat_img.size
         sat_tmp = tempfile.NamedTemporaryFile(suffix=".png", delete=False, prefix="sat_")

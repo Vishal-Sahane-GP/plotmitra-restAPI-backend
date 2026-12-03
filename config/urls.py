@@ -27,5 +27,6 @@ urlpatterns = [
     path("api/satellite/check-access", payments_views.SatelliteAccess.as_view()),
 ]
 
+handler400 = "common.views.bad_request"
 handler404 = "common.views.not_found"
 handler500 = "common.views.server_error"

@@ -1,4 +1,5 @@
 """Uploaded files on the server's disk (settings.UPLOAD_DIR, the same folder FastAPI used)"""
+import logging
 import shutil
 import uuid
 from pathlib import Path, PureWindowsPath
@@ -6,6 +7,8 @@ from pathlib import Path, PureWindowsPath
 from django.conf import settings
 
 from common.exceptions import ApiError
+
+logger = logging.getLogger(__name__)
 
 ALLOWED_EXTENSIONS = (".pdf", ".dwg", ".dxf", ".cad")
 MAX_SIZE = 50 * 1024 * 1024
@@ -35,8 +38,9 @@ def save(file, mobile: str) -> Path:
     try:
         with open(path, "xb") as out:
             shutil.copyfileobj(file, out)
-    except OSError as e:
-        raise ApiError(500, f"Error saving {file.name}: {e.strerror}")
+    except OSError:
+        logger.exception("Upload could not be saved")
+        raise ApiError(500, f"File '{file.name}' could not be saved. Please try again in a few minutes.")
     return path
 
 

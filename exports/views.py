@@ -60,17 +60,10 @@ class KmlGenerate(APIView):
         current_user = get_current_user(request)
         req = parse_body(request, KmlRequest)
         use_feature(get_user(current_user).id, "download")
-        try:
-            rows = queries.kml_gut(req.gut_number, req.village, req.taluka, req.district)
-        except Exception as e:
-            raise ApiError(500, f"DB error: {e}")
+        rows = queries.kml_gut(req.gut_number, req.village, req.taluka, req.district)
         if not rows:
             raise not_found(req)
-        try:
-            content = build_kml(rows)
-        except Exception as e:
-            raise ApiError(500, f"KML build error: {e}")
-        return download(content, KML_TYPE, f"gut_{req.gut_number}_{req.village}_{req.taluka}.kml")
+        return download(build_kml(rows), KML_TYPE, f"gut_{req.gut_number}_{req.village}_{req.taluka}.kml")
 
 
 class PdfGenerate(APIView):
@@ -82,26 +75,17 @@ class PdfGenerate(APIView):
         started = time.perf_counter()
         use_feature(get_user(current_user).id, "download")
         place = (req.gut_number, req.village, req.taluka, req.district)
-        try:
-            target_rows = queries.pdf_gut(*place)
-        except Exception as e:
-            raise ApiError(500, f"DB error (target): {e}")
+        target_rows = queries.pdf_gut(*place)
         if not target_rows:
             raise not_found(req)
-        try:
-            edge_rows = queries.pdf_neighbours(*place, req.edge_buffer)
-        except Exception as e:
-            raise ApiError(500, f"DB error (edges): {e}")
+        edge_rows = queries.pdf_neighbours(*place, req.edge_buffer)
 
         # The QR code opens this gut's boundary in Google Earth (the public /api/pdf/kml below)
         kml_params = urlencode({"gut": req.gut_number, "village": req.village, "taluka": req.taluka,
                                 "district": req.district})
         kml_url = f"{request.build_absolute_uri('/').rstrip('/')}/api/pdf/kml?{kml_params}"
-        try:
-            path = gut_map.build_pdf(target_rows, edge_rows, *place, req.edge_buffer,
-                                     use_basemap=req.use_basemap, kml_url=kml_url)
-        except Exception as e:
-            raise ApiError(500, f"PDF build error: {e}")
+        path = gut_map.build_pdf(target_rows, edge_rows, *place, req.edge_buffer,
+                                 use_basemap=req.use_basemap, kml_url=kml_url)
         logger.info(f"[pdf] gut {req.gut_number}: {time.perf_counter() - started:.2f}s")
         return download(read_and_delete(path), "application/pdf",
                         f"gut_{req.gut_number}_{req.village}_{req.taluka}.pdf")
@@ -115,10 +99,7 @@ class PublicGutKml(APIView):
 
     def get(self, request):
         query = parse_query(request, GutKmlQuery)
-        try:
-            rows = queries.pdf_gut(query.gut, query.village, query.taluka, query.district)
-        except Exception as e:
-            raise ApiError(500, f"DB error: {e}")
+        rows = queries.pdf_gut(query.gut, query.village, query.taluka, query.district)
         if not rows or not rows[0].geojson:
             raise ApiError(404, "Gut not found")
         content = gut_map._build_gut_kml(query.gut, query.village, query.taluka, query.district,
@@ -138,16 +119,10 @@ class DpPdfGenerate(APIView):
         get_current_user(request)
         req = parse_body(request, DpPdfRequest)
         place = (req.gut_number, req.village, req.taluka, req.district)
-        try:
-            target_rows = queries.dp_gut(*place)
-            if not target_rows:
-                raise ApiError(404, f"Gut not found: {req.gut_number}")
-            path = self.build(req, place, target_rows)
-        except ApiError:
-            raise
-        except Exception as e:
-            logger.exception(f"DP PDF failed for gut {req.gut_number}")
-            raise ApiError(500, str(e))
+        target_rows = queries.dp_gut(*place)
+        if not target_rows:
+            raise ApiError(404, f"Gut not found: {req.gut_number}")
+        path = self.build(req, place, target_rows)
         return download(read_and_delete(path), "application/pdf",
                         f"gut_{req.gut_number}_{req.village}_{req.taluka}.pdf")
 

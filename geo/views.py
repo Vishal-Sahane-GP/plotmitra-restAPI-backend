@@ -36,7 +36,8 @@ class Wms(APIView):
         try:
             answer = requests.get(settings.GEOSERVER_WMS_URL, params=params, timeout=30)
         except requests.RequestException as e:
-            raise ApiError(502, f"GeoServer unreachable: {e}")
+            logger.warning("GeoServer unreachable: %s", e)
+            raise ApiError(502, "The map is not available right now. Please try again in a few minutes.")
         return HttpResponse(answer.content, status=answer.status_code,
                             content_type=answer.headers.get("content-type", "image/png"))
 
@@ -66,7 +67,7 @@ def ground_heights(locations: str) -> list[dict]:
         results = answer.json()["results"]
     except (requests.RequestException, ValueError, KeyError) as e:
         logger.warning("Elevation service failed: %s", type(e).__name__)
-        raise ApiError(503, "Elevation service is not available right now. Please check your internet connection and try again.")
+        raise ApiError(503, "Elevation service is not available right now. Please try again in a few minutes.")
     if not results or any(r["elevation"] is None for r in results):
         raise ApiError(404, "No elevation data for this area.")
     return results

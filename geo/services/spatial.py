@@ -3,9 +3,14 @@ Which map layers a drawn shape or plot touches (FastAPI's spatial_intersect.py a
 To add a layer, add one entry to the list.
 """
 import json
+import logging
+
+from django.db import InterfaceError, OperationalError
 
 from common.db import fetch_all
 from common.exceptions import ApiError
+
+logger = logging.getLogger(__name__)
 
 # name: shown in the reply; table / geom_col: exact (case-sensitive) names; attributes: columns returned;
 # srid: the geometry column's projection, only needed when it is not 4326
@@ -64,8 +69,11 @@ def intersect_layer(layer: dict, geometry: dict, srid: int | None) -> dict:
                 SELECT {columns} FROM "public"."{table}" WHERE ST_Intersects("{geom}", {shape})
             """, params)
             count = len(features)
+    except (OperationalError, InterfaceError):
+        raise  # database down or too slow: "no match" would wrongly say that nothing restricts the plot
     except Exception as e:  # each query is its own transaction here, so the other layers still run
-        features, count = [{"error": str(e)[:200]}], 0
+        logger.warning("Layer %s failed: %s", layer["name"], e)
+        features, count = [], 0
     return {"layer": layer["name"], "table": table, "features": features, "count": count}
 
 

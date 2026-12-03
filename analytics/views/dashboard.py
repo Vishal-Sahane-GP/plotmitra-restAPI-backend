@@ -33,8 +33,10 @@ def days_ago(n: int) -> date:
 
 
 def parse_date(text: str | None, fallback: date) -> date:
-    """A wrong date is a 500, as before"""
-    return datetime.strptime(text, "%Y-%m-%d").date() if text else fallback
+    try:
+        return datetime.strptime(text, "%Y-%m-%d").date() if text else fallback
+    except ValueError:
+        raise ApiError(400, f"Invalid date '{text}', expected YYYY-MM-DD")
 
 
 def period(query: PeriodQuery) -> tuple[date, date, datetime, datetime]:

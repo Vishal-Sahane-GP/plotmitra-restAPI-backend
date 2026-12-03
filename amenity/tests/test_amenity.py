@@ -15,6 +15,7 @@ from accounts.models import User
 from accounts.services.tokens import create_access_token
 from amenity import views
 from amenity.services import photos
+from common.exceptions import DATABASE_DOWN, INVALID_VALUES
 
 A = "/api/amenity/"
 ADMIN = "919111111111"
@@ -93,7 +94,7 @@ class ReadingTests(AmenityTestCase):
     def test_database_not_configured(self):
         patch.stopall()
         resp = self.get(A + "villages", self.user)
-        self.assertEqual((resp.status_code, resp.json()), (503, {"detail": "DB connection failed"}))
+        self.assertEqual((resp.status_code, resp.json()), (503, {"detail": DATABASE_DOWN}))
         self.assertEqual(self.get(A + "health/db", self.admin).json()["status"], "error")
 
     def test_survey(self):
@@ -145,7 +146,8 @@ class WritingTests(AmenityTestCase):
 
     def test_database_error(self):
         self.db.side_effect = DataError("bad date")
-        self.assertEqual(self.send("POST", A + "features", FORM, self.admin).json(), {"detail": "DB insert failed: bad date"})
+        resp = self.send("POST", A + "features", FORM, self.admin)
+        self.assertEqual((resp.status_code, resp.json()), (400, {"detail": INVALID_VALUES}))
 
 
 class PhotoTests(AmenityTestCase):

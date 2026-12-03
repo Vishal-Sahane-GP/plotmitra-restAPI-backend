@@ -25,8 +25,8 @@ class IntersectResponse(BaseModel):
 
 
 class ProfileQuery(BaseModel):
-    lat1: float
-    lng1: float
-    lat2: float
-    lng2: float
+    lat1: float = Field(ge=-90, le=90)
+    lng1: float = Field(ge=-180, le=180)
+    lat2: float = Field(ge=-90, le=90)
+    lng2: float = Field(ge=-180, le=180)
     points: int = Field(default=20, ge=2, le=100)  # opentopodata.org answers at most 100

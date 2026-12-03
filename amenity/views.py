@@ -21,7 +21,7 @@ from accounts.services.tokens import get_current_user, get_current_user_for_imag
 from amenity.schemas import FeatureForm, SampleQuery, SurveySubmission
 from amenity.services import photos
 from common.db import fetch_all
-from common.exceptions import ApiError
+from common.exceptions import DATABASE_DOWN, ApiError
 from common.validation import parse_body, parse_form_model, parse_query
 
 logger = logging.getLogger(__name__)
@@ -51,7 +51,7 @@ def run(sql: str, **params) -> list[dict]:
         return fetch_all("amenity", sql, params)
     except (ConnectionDoesNotExist, OperationalError):
         logger.exception("Amenity database")
-        raise ApiError(503, "DB connection failed")
+        raise ApiError(503, DATABASE_DOWN)
 
 
 def text(value) -> str:
@@ -289,12 +289,9 @@ def feature_values(form: FeatureForm) -> dict:
     }
 
 
-def write(action: str, sql: str, **params) -> str:
+def write(sql: str, **params) -> str:
     """Runs an INSERT or UPDATE and returns the record's id"""
-    try:
-        rows = run(sql, **params)
-    except DatabaseError as e:
-        raise ApiError(500, f"DB {action} failed: {e}")
+    rows = run(sql, **params)
     if not rows:
         raise ApiError(404, f"Feature '{params.get('id')}' not found.")
     return rows[0]["id"]
@@ -304,7 +301,7 @@ def save_photos(feature_id: str, files: list) -> list[str]:
     paths = photos.save(feature_id, files)
     if paths:
         # As in FastAPI the new photos replace the recorded list; older files stay on disk
-        write("update", f"UPDATE {TABLE} SET photo_paths = %(paths)s WHERE id::text = %(id)s RETURNING id::text AS id",
+        write(f"UPDATE {TABLE} SET photo_paths = %(paths)s WHERE id::text = %(id)s RETURNING id::text AS id",
               paths=paths, id=feature_id)
     return paths
 
@@ -317,7 +314,7 @@ class Features(APIView):
         values = feature_values(parse_form_model(request, FeatureForm))
         files = request.FILES.getlist("photos")
         photos.check(files)
-        feature_id = write("insert", f"""
+        feature_id = write(f"""
             INSERT INTO {TABLE} (
                 "VillageNam", survey_no, cts_no, "Area_Sqm", use_remark, status, remarks, entry_date, handover_d, geom,
                 latitude, longitude, "Category", reservation_type, reservation_area
@@ -351,7 +348,7 @@ class FeatureDetail(APIView):
         values = feature_values(form)
         files = request.FILES.getlist("photos")
         photos.check(files)
-        feature_id = write("update", f"""
+        feature_id = write(f"""
             UPDATE {TABLE} SET
                 "VillageNam" = %(village)s, survey_no = %(survey_no)s, "Area_Sqm" = %(area_sqm)s,
                 use_remark = %(use_remark)s, status = %(status)s, remarks = %(remarks)s,

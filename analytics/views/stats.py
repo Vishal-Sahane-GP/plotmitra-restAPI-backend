@@ -26,7 +26,7 @@ from analytics.schemas import (
 )
 from analytics.services import tracking
 from analytics.services.sql import IST, ist_text, local, rows, value
-from common.exceptions import ApiError, unauthorized
+from common.exceptions import ApiError, unauthorized, unexpected
 from common.validation import parse_body, parse_query
 
 logger = logging.getLogger(__name__)
@@ -269,8 +269,8 @@ class DailyActiveUsers(APIView):
                 "users": users,
             })
         except Exception as e:
-            logger.error(f"Error in daily active users: {e}")
-            return Response({"error": str(e), "message": "Failed to fetch daily active users"})
+            logger.exception("Error in daily active users")
+            return Response({"error": unexpected(e)[1], "message": "Failed to fetch daily active users"})
 
 
 class DailyActiveUsersRange(APIView):
@@ -285,8 +285,8 @@ class DailyActiveUsersRange(APIView):
         try:
             return Response(self.answer(query))
         except Exception as e:
-            logger.exception(f"Error in daily range query: {e}")
-            return Response({"error": str(e), "message": "Failed to fetch daily active users range"})
+            logger.exception("Error in daily range query")
+            return Response({"error": unexpected(e)[1], "message": "Failed to fetch daily active users range"})
 
     def answer(self, query: DailyUsersRangeQuery) -> dict:
         limit = min(max(query.limit, 1), 500)

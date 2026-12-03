@@ -72,7 +72,7 @@ class LiveStats(BaseModel):
 # ── query parameters ──────────────────────────────────────────────────────────
 
 class OverviewQuery(BaseModel):
-    days: int = 30
+    days: int = Field(default=30, ge=0, le=3650)
 
 
 class DailyUsersQuery(BaseModel):

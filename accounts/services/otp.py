@@ -1,10 +1,13 @@
 """MSG91 OTP API (v5), ported from FastAPI's services/msg91.py"""
+import logging
 import re
 
 import requests
 from django.conf import settings
 
 from common.exceptions import ApiError
+
+logger = logging.getLogger(__name__)
 
 BASE_URL = "https://api.msg91.com/api/v5/"
 TIMEOUT = 10
@@ -23,7 +26,8 @@ def _call(method: str, path: str, **kwargs) -> dict:
         return resp.json()
     except requests.RequestException as exc:
         # Type only: the full text contains the URL, and the URL contains the MSG91 key
-        raise ApiError(503, f"MSG91 unreachable: {type(exc).__name__}")
+        logger.error("MSG91 unreachable: %s", type(exc).__name__)
+        raise ApiError(503, "The OTP service is not available right now. Please try again in a few minutes.")
 
 
 def _raise_if_error(data: dict) -> None:
