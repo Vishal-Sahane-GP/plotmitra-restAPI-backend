@@ -3,8 +3,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from payments.models import PaymentTransaction
-from plans.models import Subscription
+from payments.models import PaymentTransaction, Subscription
 
 
 def activate_subscription(txn: PaymentTransaction) -> None:

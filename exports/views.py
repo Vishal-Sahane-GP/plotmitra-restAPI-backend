@@ -19,7 +19,7 @@ from common.validation import parse_body, parse_query
 from exports.schemas import DpPdfRequest, GutKmlQuery, KmlRequest, PdfRequest
 from exports.services import dp_report, gut_map, queries
 from exports.services.kml import build_kml
-from plans.services.limits import use_feature
+from payments.services.limits import use_feature
 
 logger = logging.getLogger(__name__)
 

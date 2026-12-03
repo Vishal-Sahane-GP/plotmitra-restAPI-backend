@@ -46,7 +46,7 @@ SECRET_KEY = os.getenv("SECRET_KEY") or JWT_SECRET_KEY
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "*").split(",")]
 
-INSTALLED_APPS = ["corsheaders", "rest_framework", "accounts", "plans", "payments", "userdata", "documents", "land", "geo", "analytics", "exports", "amenity"]
+INSTALLED_APPS = ["corsheaders", "rest_framework", "accounts", "payments", "userdata", "documents", "land", "geo", "analytics", "exports", "amenity"]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -118,8 +118,8 @@ REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "30"))
 MSG91_AUTH_KEY = required("MSG91_AUTH_KEY")
 MSG91_TEMPLATE_ID = required("MSG91_TEMPLATE_ID")
 MSG91_SENDER_ID = os.getenv("MSG91_SENDER_ID", "SENDER")
-# One number that logs in with a fixed OTP and gets no SMS (app store reviewers). Empty = off.
-TEST_MOBILE = os.getenv("TEST_MOBILE", "")
+# Numbers (comma-separated) that log in with a fixed OTP and get no SMS (app store reviewers). Empty = off.
+TEST_MOBILE = [m.strip() for m in os.getenv("TEST_MOBILE", "").split(",") if m.strip()]
 TEST_OTP = os.getenv("TEST_OTP", "")
 
 # ── Payments (Razorpay) ───────────────────────────────────────────────────────

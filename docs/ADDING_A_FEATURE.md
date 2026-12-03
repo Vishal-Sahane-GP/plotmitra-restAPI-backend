@@ -19,7 +19,7 @@ Every app has the same layout (see the README). Put each kind of code in its pla
 - **Apps use each other's `models` and `services`, never each other's `views`.**
 - **Logged-in user:** `accounts.services.tokens.get_current_user(request)`. Their row: `accounts.services.users.get_user(...)`.
   Admin only: `require_admin(request)`.
-- **Plan limits:** `plans.services.limits.use_feature(user_id, "<feature>")`. Plan tier: `plans.services.tiers`.
+- **Plan limits:** `payments.services.limits.use_feature(user_id, "<feature>")`. Plan tier: `payments.services.tiers`.
 - **Errors:** `raise ApiError(status, "message")` (from `common.exceptions`). The apps read `{"detail": ...}`.
 - **Settings and secrets** come from `.env` through `config/settings.py`. Add new keys to `.env.example` too.
 - Run `python manage.py test` before deploying. Tests never touch the real databases.

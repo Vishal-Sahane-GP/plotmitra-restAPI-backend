@@ -3,7 +3,7 @@ from django.utils import timezone
 
 from accounts.services.tokens import get_current_user
 from common.exceptions import ApiError
-from plans.models import Feature, Subscription
+from payments.models import Feature, Subscription
 
 TIER_NAMES = {0: "Free", 1: "Basic", 2: "Pro"}
 

@@ -6,7 +6,7 @@ from django.urls import include, path
 
 from accounts import views as accounts_views
 from common import views
-from plans.views import SatelliteAccess
+from payments import views as payments_views
 
 urlpatterns = [
     path("", views.Root.as_view()),
@@ -21,8 +21,10 @@ urlpatterns = [
     path("api/analytics/", include("analytics.urls")),
     path("api/", include("exports.urls")),
     path("", include("amenity.urls")),
-    path("api/v1/test/", include("plans.urls")),
-    path("api/satellite/check-access", SatelliteAccess.as_view()),
+    path("api/v1/test/free", payments_views.TestFree.as_view()),
+    path("api/v1/test/basic", payments_views.TestBasic.as_view()),
+    path("api/v1/test/pro", payments_views.TestPro.as_view()),
+    path("api/satellite/check-access", payments_views.SatelliteAccess.as_view()),
 ]
 
 handler404 = "common.views.not_found"

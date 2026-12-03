@@ -16,7 +16,7 @@ from common.exceptions import ApiError
 from common.validation import parse_body, parse_query
 from geo.schemas import IntersectRequest, IntersectResponse, ProfileQuery
 from geo.services import spatial
-from plans.services.limits import use_feature
+from payments.services.limits import use_feature
 
 
 class Wms(APIView):

@@ -32,7 +32,7 @@ def _raise_if_error(data: dict) -> None:
 
 
 def _is_test_mobile(mobile: str) -> bool:
-    return bool(settings.TEST_MOBILE and settings.TEST_OTP) and mobile == settings.TEST_MOBILE
+    return bool(settings.TEST_OTP) and mobile in settings.TEST_MOBILE
 
 
 def send_otp(mobile: str) -> None:
@@ -57,8 +57,11 @@ def verify_otp(mobile: str, otp: str) -> bool:
 
 def resend_otp(mobile: str, retry_type: str) -> None:
     """retry_type: "text" or "voice" """
+    mobile = normalize_mobile(mobile)
+    if _is_test_mobile(mobile):
+        return
     _raise_if_error(_call("GET", "otp/retry", params={
         "authkey": settings.MSG91_AUTH_KEY,
-        "mobile": normalize_mobile(mobile),
+        "mobile": mobile,
         "retrytype": retry_type,
     }))

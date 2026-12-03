@@ -33,7 +33,7 @@ from accounts.services.users import get_or_create_user, get_user
 from common.exceptions import ApiError, unauthorized
 from common.rate_limit import over_limit, sender_ip
 from common.validation import parse_body
-from plans.services.tiers import TIER_NAMES, active_subscription
+from payments.services.tiers import TIER_NAMES, active_subscription
 
 logger = logging.getLogger(__name__)
 

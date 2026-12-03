@@ -15,7 +15,7 @@ from analytics.models import Event, Visit
 from common.exceptions import ApiError, unauthorized
 from documents.models import PropertyDocument, UploadedFile
 from documents.services.storage import stored_file
-from plans.models import Subscription, UserUsage
+from payments.models import Subscription, UserUsage
 from userdata.models import Bookmark, Feedback, UserLocation
 
 logger = logging.getLogger(__name__)

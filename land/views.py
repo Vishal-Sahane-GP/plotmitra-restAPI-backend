@@ -23,7 +23,7 @@ from land.schemas import (
 )
 from land.services import asr
 from land.services.plots import same_plot
-from plans.services.limits import use_feature
+from payments.services.limits import use_feature
 
 
 class SearchVillage(APIView):

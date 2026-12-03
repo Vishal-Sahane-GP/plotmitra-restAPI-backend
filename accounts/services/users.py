@@ -4,7 +4,7 @@ from django.db import transaction
 from accounts.models import User
 from accounts.services.otp import normalize_mobile
 from common.exceptions import ApiError
-from plans.models import Plan, Subscription
+from payments.models import Plan, Subscription
 
 
 def get_user(current_user: dict) -> User:

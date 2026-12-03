@@ -4,8 +4,8 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from common.exceptions import ApiError
-from plans.models import UserUsage
-from plans.services.tiers import get_user_tier
+from payments.models import UserUsage
+from payments.services.tiers import get_user_tier
 
 FREE_LIMIT = 5
 

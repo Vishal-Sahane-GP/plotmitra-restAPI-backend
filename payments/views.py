@@ -1,4 +1,7 @@
-"""/api/v1/payments/... (ported from FastAPI's routes/payment.py)"""
+"""
+/api/v1/payments/... (ported from FastAPI's routes/payment.py), and the plan checks: /api/v1/test/...
+(FastAPI's main.py) and the satellite tool's usage limit
+"""
 import json
 
 from django.conf import settings
@@ -10,11 +13,12 @@ from accounts.services.tokens import get_current_user
 from accounts.services.users import get_user
 from common.exceptions import ApiError
 from common.validation import parse_body
-from payments.models import PaymentTransaction
+from payments.models import PaymentTransaction, Plan
 from payments.schemas import CreateOrderRequest, PaymentTransactionResponse, VerifyPaymentRequest
+from payments.services.limits import use_feature
 from payments.services.razorpay import create_razorpay_order, signature_is_valid
 from payments.services.subscriptions import activate_subscription
-from plans.models import Plan
+from payments.services.tiers import require_feature
 
 
 def lock_payment(order_id: str | None) -> PaymentTransaction | None:
@@ -113,3 +117,26 @@ class History(APIView):
         user = get_user(get_current_user(request))
         payments = PaymentTransaction.objects.filter(user=user).order_by("-created_at")
         return Response([PaymentTransactionResponse.model_validate(p).model_dump(mode="json") for p in payments])
+
+
+class SatelliteAccess(APIView):
+    def post(self, request):
+        use_feature(get_user(get_current_user(request)).id, "satellite")
+        return Response({"access": True})
+
+
+class TestFree(APIView):
+    def get(self, request):
+        return Response({"tier": "free", "user": get_current_user(request)})
+
+
+class TestBasic(APIView):
+    def get(self, request):
+        require_feature(request, "plot_search")
+        return Response({"tier": "basic", "message": "You have Basic access!"})
+
+
+class TestPro(APIView):
+    def get(self, request):
+        require_feature(request, "owner_info")
+        return Response({"tier": "pro", "message": "You have Pro access!"})

@@ -36,8 +36,8 @@ common/      shared by every app: errors, validation, plain SQL helpers, rate li
   tests/       test_<topic>.py
 ```
 
-Apps: `accounts` (login, tokens, consent, account deletion), `plans` (plan tiers, usage limits), `payments`
-(Razorpay; `services/subscriptions.py` starts the plan and is shared by every payment provider), `userdata`
+Apps: `accounts` (login, tokens, consent, account deletion), `payments` (plan tiers, usage limits,
+Razorpay; `services/subscriptions.py` starts the plan and is shared by every payment provider), `userdata`
 (bookmarks, location, feedback), `documents` (uploads), `land` (search, owners, ASR rates), `geo` (WMS, slope,
 spatial layers), `exports` (KML/PDF), `analytics` (tracking, statistics, admin dashboard), `amenity` (survey).
 
