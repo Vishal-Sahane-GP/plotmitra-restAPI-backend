@@ -1,11 +1,21 @@
 """Query parameters and the land rate reply (reply unchanged from FastAPI's models/asr_models.py)"""
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class VillageSearchQuery(BaseModel):
     q: str = Field(min_length=3)
     district: str | None = None
     taluka: str | None = None
+
+
+class GutSearchQuery(BaseModel):
+    """A village from the village search (villagesmh names) and the start of a gut number"""
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    village: str = Field(min_length=1, max_length=100)
+    taluka: str = Field(min_length=1, max_length=100)
+    district: str = Field(min_length=1, max_length=100)
+    q: str = Field(default="", max_length=10, pattern=r"^[0-9/]*$")
 
 
 class LookupQuery(BaseModel):

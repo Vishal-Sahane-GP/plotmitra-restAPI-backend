@@ -9,10 +9,11 @@ from accounts.services.tokens import get_current_user
 from accounts.services.users import get_user
 from common.db import escape_like, fetch_all
 from common.exceptions import ApiError
-from common.rate_limit import PublicView
+from common.rate_limit import PublicView, over_limit
 from common.validation import parse_query
 from land.schemas import (
     DistrictsQuery,
+    GutSearchQuery,
     LookupQuery,
     OwnersQuery,
     RateLookupResponse,
@@ -22,7 +23,7 @@ from land.schemas import (
     VillageSearchQuery,
     VillageYearQuery,
 )
-from land.services import asr
+from land.services import asr, guts
 from land.services.plots import same_plot
 from payments.services.limits import use_feature
 
@@ -64,6 +65,22 @@ class SearchVillage(PublicView):
             "bounds": [[r["min_lon"], r["min_lat"]], [r["max_lon"], r["max_lat"]]],
             "properties": {"taluka": r["taluka"], "district": r["district"]},
         } for r in rows])
+
+
+class SearchGut(APIView):
+    """
+    The app's gut search after a village is picked: logged-in users only, at most 120 a minute each.
+    Not a plan feature: opening the plot's Land Insights already counts (land/owners).
+    """
+
+    per_minute = 120
+
+    def get(self, request):
+        current_user = get_current_user(request)
+        if over_limit(f"gut-search-user:{current_user['mobile']}", self.per_minute, 60):
+            raise ApiError(429, "Too many requests. Please wait a minute and try again.", {"Retry-After": "60"})
+        query = parse_query(request, GutSearchQuery)
+        return Response(guts.search(query.village, query.taluka, query.district, query.q))
 
 
 class Lookup(PublicView):
@@ -153,6 +170,51 @@ class Owners(APIView):
             "gut": query.gut_number,
             "count": len(rows),
             "owners": rows,
+        })
+
+
+class OwnerCount(APIView):
+    """
+    How many owners a plot has, for the app's closed "Who owns it?" card (Land Insights). Only the number, no
+    names, so it is not a plan feature and does not count (use_feature); opening the owners list (land/owners)
+    still does. Logged-in users only, at most 120 a minute each.
+    Counts the same rows the owners list shows, without its "No Owner" rows (plots with no owner).
+    """
+
+    per_minute = 120
+
+    def get(self, request):
+        current_user = get_current_user(request)
+        if over_limit(f"owner-count-user:{current_user['mobile']}", self.per_minute, 60):
+            raise ApiError(429, "Too many requests. Please wait a minute and try again.", {"Retry-After": "60"})
+        query = parse_query(request, OwnersQuery)
+        # Same joins and filters as Owners; COUNT(o.name) skips the plots with no owner ("No Owner" there)
+        rows = fetch_all("default", """
+            SELECT COUNT(o.name) AS owner_count
+            FROM plot p
+            JOIN gut        g  ON g.id  = p.gut_id
+            JOIN village    v  ON v.id  = g.village_id
+            JOIN taluka     t  ON t.id  = v.taluka_id
+            JOIN district   d  ON d.id  = t.district_id
+            LEFT JOIN plot_owner po ON po.plot_id = p.id
+            LEFT JOIN owner      o  ON o.id       = po.owner_id
+            WHERE d.name ILIKE %(district)s
+              AND t.name ILIKE %(taluka)s
+              AND v.name ILIKE %(village)s
+              AND g.gut_number = %(gut)s
+        """, {
+            # Escaped: "%" as a name would otherwise count the owners of every village
+            "district": escape_like(query.district_name),
+            "taluka": escape_like(query.taluka_name),
+            "village": escape_like(query.village_name),
+            "gut": query.gut_number,
+        })
+        return Response({
+            "district": query.district_name,
+            "taluka": query.taluka_name,
+            "village": query.village_name,
+            "gut": query.gut_number,
+            "owner_count": rows[0]["owner_count"] if rows else 0,
         })
 
 
