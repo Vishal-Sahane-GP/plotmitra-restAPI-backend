@@ -14,6 +14,7 @@ urlpatterns = [
     path("", include("land.urls")),
     path("api/v1/auth/", include("accounts.urls")),
     path("api/v1/users/consent", accounts_views.Consent.as_view()),
+    path("api/v1/users/profile", accounts_views.Profile.as_view()),
     path("api/v1/payments/", include("payments.urls")),
     path("api/", include("userdata.urls")),
     path("api/", include("documents.urls")),

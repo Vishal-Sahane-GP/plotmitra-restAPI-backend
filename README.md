@@ -46,6 +46,8 @@ Adding something new: see [docs/ADDING_A_FEATURE.md](docs/ADDING_A_FEATURE.md).
 ## Rules
 
 - The tables belong to the live system: models are `managed = False`. Do not run `migrate`.
+- `user_profiles` (optional Account-page details, `/api/v1/users/profile`) is created by `docs/sql/user_profiles.sql`:
+  run it once on the live database before deploying.
 - Errors are `{"detail": ...}`, validation errors are 422 in FastAPI's format (`common/validation.py`).
 - `JWT_SECRET_KEY` must be the live value, or every user is logged out.
 

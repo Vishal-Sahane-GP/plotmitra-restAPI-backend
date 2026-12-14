@@ -40,3 +40,43 @@ class ConsentIn(BaseModel):
 
 class DeleteAccountRequest(BaseModel):
     otp: str = Field(min_length=4, max_length=10, pattern=r"^[0-9]+$")
+
+
+# ── Optional profile details (PUT /api/v1/users/profile) ───────────────────────
+
+PROFESSIONS = ("Buyer", "Broker / Agent", "Developer", "Architect", "Lawyer", "Surveyor", "Investor", "Other")
+EMAIL_RE = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
+
+
+def _blank_to_none(v):
+    if v is None:
+        return None
+    v = str(v).strip()
+    return v or None
+
+
+class ProfileIn(BaseModel):
+    """Every field optional; empty text = not given"""
+
+    email: str | None = Field(default=None, max_length=255)
+    profession: str | None = Field(default=None, max_length=50)
+    company: str | None = Field(default=None, max_length=150)
+
+    @field_validator("email", "profession", "company", mode="before")
+    @classmethod
+    def blank_to_none(cls, v):
+        return _blank_to_none(v)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v):
+        if v is not None and not EMAIL_RE.fullmatch(v):
+            raise ValueError("Enter a valid email address.")
+        return v
+
+    @field_validator("profession")
+    @classmethod
+    def validate_profession(cls, v):
+        if v is not None and v not in PROFESSIONS:
+            raise ValueError("Choose a profession from the list.")
+        return v

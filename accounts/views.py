@@ -30,6 +30,8 @@ from accounts.services.tokens import (
     validate_token_user,
 )
 from accounts.services.users import get_or_create_user, get_user
+from accounts.schemas import ProfileIn
+from accounts.services.profile import get_profile, save_profile
 from common.exceptions import ApiError, unauthorized
 from common.rate_limit import over_limit, sender_ip
 from common.validation import parse_body
@@ -38,6 +40,7 @@ from payments.services.tiers import TIER_NAMES, active_subscription
 logger = logging.getLogger(__name__)
 
 DELETES_PER_HOUR = 5
+PROFILE_SAVES_PER_HOUR = 30
 CODES_PER_HOUR = 10    # SMS sent to one number (first and resent)
 GUESSES_PER_HOUR = 10  # tries for one number; a right code starts the count again
 # Of each, from one internet address. High, because phone networks share one address between many people
@@ -197,3 +200,27 @@ class DeleteAccount(APIView):
 
         remove_files(paths, user.id)
         return Response({"message": "Account deleted successfully."})
+
+
+# ── Optional profile details (GET / PUT /api/v1/users/profile) ─────────────────
+
+class Profile(APIView):
+    """Email, profession and company from the Account page, in user_profiles (may have no row)"""
+
+    def get(self, request):
+        return Response(get_profile(get_current_user(request)["payload"]["user_id"]))
+
+    def put(self, request):
+        current_user = get_current_user(request)
+        body = parse_body(request, ProfileIn)
+        if over_limit(f"profile:{current_user['mobile']}", PROFILE_SAVES_PER_HOUR, 3600):
+            raise ApiError(429, "Too many changes. Please try again later.")
+        with transaction.atomic():
+            # Same check as consent: locks the user row, so a token from a deleted account cannot write
+            user_id = (User.objects.select_for_update()
+                       .filter(id=current_user["payload"]["user_id"], mobile=current_user["mobile"])
+                       .values_list("id", flat=True).first())
+            if user_id is None:
+                raise unauthorized("Session is no longer valid. Please log in again.")
+            reply = save_profile(user_id, body)
+        return Response(reply)

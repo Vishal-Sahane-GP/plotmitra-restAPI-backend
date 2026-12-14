@@ -9,7 +9,7 @@ import logging
 from django.db.models import Q
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import User, UserProfile
 from accounts.services.consent import latest_consent, marketing_change
 from analytics.models import Event, Visit
 from common.exceptions import ApiError, unauthorized
@@ -59,6 +59,7 @@ def erase_user_data(user: User) -> list[str]:
     Visit.objects.filter(user_id=user_id).delete()
     Feedback.objects.filter(Q(user_id=user_id) | Q(mobile__in=variants)).delete()
     Bookmark.objects.filter(user_id=user_id).delete()
+    UserProfile.objects.filter(user_id=user_id).delete()
     UserLocation.objects.filter(user_id=user_id).delete()
     UserUsage.objects.filter(user_id=user_id).delete()
     uploads.delete()
