@@ -1,6 +1,10 @@
 """
 Which map layers a drawn shape or plot touches (FastAPI's spatial_intersect.py and getdpinfo.py).
 To add a layer, add one entry to the list.
+
+kind: how the app shows a matched layer — "restriction" (Any restrictions?), "advantage" (Any advantages?)
+or "both". Left out = "restriction". note: optional short line the app shows with an advantage.
+A new advantage layer needs only its table and one entry here; the app picks it up without an update.
 """
 import json
 import logging
@@ -13,17 +17,18 @@ from common.exceptions import ApiError
 logger = logging.getLogger(__name__)
 
 # name: shown in the reply; table / geom_col: exact (case-sensitive) names; attributes: columns returned;
-# srid: the geometry column's projection, only needed when it is not 4326
+# srid: the geometry column's projection, only needed when it is not 4326; kind / note: see the top of this file
 SPATIAL_LAYERS = [
-    {"name": "TOD Zones", "table": "todzones", "geom_col": "geom", "srid": 32643, "attributes": ["remark", "stationnam", "city"]},
+    {"name": "TOD Zones", "table": "todzones", "geom_col": "geom", "srid": 32643, "attributes": ["remark", "stationnam", "city"],
+     "kind": "both", "note": "FSI may increase near the metro station"},
     {"name": "Aviation Zones", "table": "pune_aviation_data", "geom_col": "geom",
-     "attributes": ["zone", "distance", "elevation", "Zone", "Remark", "pheight"]},
+     "attributes": ["zone", "distance", "elevation", "Zone", "Remark", "pheight"], "kind": "restriction"},
     {"name": "Water Body", "table": "Waterbody", "geom_col": "Shape",
-     "attributes": ["WB_NAME", "WB_TYPE", "WB_QUALITY", "PROJ_NAME", "REMARK"]},
-    {"name": "River", "table": "River_MH", "geom_col": "geom", "attributes": ["RIVNAME", "RIPCODE", "REMARK"]},
-    {"name": "Hill Station", "table": "Hill_Station", "geom_col": "geom", "attributes": ["Name", "Type", "Area_In_Ha"]},
-    {"name": "congested area", "table": "congested_area", "geom_col": "geom", "attributes": ["congested"]},
-    {"name": "restrictions", "table": "restrictions", "geom_col": "geom", "attributes": ["name"]},
+     "attributes": ["WB_NAME", "WB_TYPE", "WB_QUALITY", "PROJ_NAME", "REMARK"], "kind": "restriction"},
+    {"name": "River", "table": "River_MH", "geom_col": "geom", "attributes": ["RIVNAME", "RIPCODE", "REMARK"], "kind": "restriction"},
+    {"name": "Hill Station", "table": "Hill_Station", "geom_col": "geom", "attributes": ["Name", "Type", "Area_In_Ha"], "kind": "restriction"},
+    {"name": "congested area", "table": "congested_area", "geom_col": "geom", "attributes": ["congested"], "kind": "restriction"},
+    {"name": "restrictions", "table": "restrictions", "geom_col": "geom", "attributes": ["name"], "kind": "restriction"},
 ]
 
 # mode "exists": only Yes/No. value_field becomes the "zone"; layers with the same group are joined into one.
@@ -74,7 +79,8 @@ def intersect_layer(layer: dict, geometry: dict, srid: int | None) -> dict:
     except Exception as e:  # each query is its own transaction here, so the other layers still run
         logger.warning("Layer %s failed: %s", layer["name"], e)
         features, count = [], 0
-    return {"layer": layer["name"], "table": table, "features": features, "count": count}
+    return {"layer": layer["name"], "table": table, "features": features, "count": count,
+            "kind": layer.get("kind", "restriction"), "note": layer.get("note")}
 
 
 def dp_summary(results: list[dict], layers: list[dict]) -> dict:

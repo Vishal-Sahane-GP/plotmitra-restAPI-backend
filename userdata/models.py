@@ -49,6 +49,29 @@ class Feedback(models.Model):
         db_table = "feedback"
 
 
+class ReportEntry(models.Model):
+    """New `feedback_reports` table (docs/sql/feedback_reports.sql): problem reports, wrong land details
+    and ideas from the app's Help & feedback. Ratings stay in `feedback`."""
+
+    user = models.ForeignKey(User, on_delete=models.DO_NOTHING, db_column="user_id", null=True, related_name="feedback_reports")
+    mobile = models.CharField(max_length=15, null=True)
+    type = models.CharField(max_length=10)
+    topic = models.CharField(max_length=50, null=True)
+    details = models.TextField()
+    source = models.CharField(max_length=10, null=True)
+    platform = models.CharField(max_length=20, null=True)
+    app_version = models.CharField(max_length=20, null=True)
+    user_agent = models.TextField(null=True)
+    screen = models.CharField(max_length=20, null=True)
+    language = models.CharField(max_length=20, null=True)
+    client_submitted_at = models.DateTimeField(null=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        managed = False
+        db_table = "feedback_reports"
+
+
 class UserLocation(models.Model):
     """Existing `user_locations` table (written with SQL in views.Location; its PostGIS `geom` column is left out here)"""
 

@@ -15,6 +15,9 @@ class LayerResult(BaseModel):
     table: str
     features: list[dict[str, Any]]
     count: int
+    # How the app shows it: "restriction", "advantage" or "both" (geo/services/spatial.py); note: optional advantage line
+    kind: str = "restriction"
+    note: str | None = None
 
 
 class IntersectResponse(BaseModel):
