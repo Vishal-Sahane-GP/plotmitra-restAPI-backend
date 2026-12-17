@@ -1,5 +1,7 @@
 """Saved plots, user location and feedback (ported from FastAPI's bookmarks.py, user_location.py, feedback.py)"""
-from django.db import IntegrityError, connection, transaction
+import logging
+
+from django.db import IntegrityError, ProgrammingError, connection, transaction
 from pydantic import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -9,15 +11,18 @@ from accounts.services.users import get_user
 from common.exceptions import ApiError
 from common.rate_limit import over_limit
 from common.validation import parse_body, parse_json, parse_path
-from userdata.models import Bookmark, Feedback
+from userdata.models import Bookmark, Feedback, ReportEntry
 from userdata.schemas import (
     BookmarkCreate,
     BookmarkPath,
     BookmarkRename,
     BookmarkResponse,
     FeedbackIn,
+    FeedbackReportIn,
     LocationUpdate,
 )
+
+logger = logging.getLogger(__name__)
 
 
 # ── Saved plots ───────────────────────────────────────────────────────────────
@@ -130,4 +135,48 @@ class CreateFeedback(APIView):
             language=meta.language,
             client_submitted_at=meta.submitted_at,
         )
+        return Response({"ok": True}, status=201)
+
+
+class FeedbackReport(APIView):
+    """POST v1/feedback/report: problem reports, wrong land details and ideas from the app's Help & feedback.
+
+    Body: {"type": "problem" | "data" | "idea", "topic": str | null, "details": str (1-500), "meta": {...}}
+    Reply: 201 {"ok": true}
+
+    Saved in the new `feedback_reports` table (docs/sql/feedback_reports.sql). Until that table exists on the
+    database the report is accepted but not kept (logged), so the app works before and after it is created.
+    The existing `feedback` table and POST v1/feedback stay as they are.
+    """
+
+    def post(self, request):
+        current_user = get_current_user(request)
+        body = parse_body(request, FeedbackReportIn)
+        mobile = current_user["mobile"]
+        if over_limit(f"feedback-report:{mobile}", FEEDBACK_PER_HOUR, 3600):
+            return Response({"error": f"Rate limit exceeded: {FEEDBACK_PER_HOUR} per 1 hour"}, status=429)
+        details = body.details.strip()
+        if not details:
+            raise ApiError(422, "details must not be empty")
+        meta = body.meta
+        try:
+            # Own savepoint: a missing table must not break the rest of the request
+            with transaction.atomic():
+                ReportEntry.objects.create(
+                    user=get_user(current_user),
+                    mobile=mobile,
+                    type=body.type,
+                    topic=(body.topic or "").strip() or None,
+                    details=details,
+                    source=meta.source,
+                    platform=meta.platform,
+                    app_version=meta.app_version,
+                    user_agent=meta.user_agent,
+                    screen=meta.screen,
+                    language=meta.language,
+                    client_submitted_at=meta.submitted_at,
+                )
+        except ProgrammingError:
+            # feedback_reports not created yet (docs/sql/feedback_reports.sql)
+            logger.warning("feedback_reports table missing: report from %s not saved", mobile)
         return Response({"ok": True}, status=201)

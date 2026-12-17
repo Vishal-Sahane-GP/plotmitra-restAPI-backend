@@ -6,6 +6,7 @@ row stays too, with every personal field cleared.
 """
 import logging
 
+from django.db import ProgrammingError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -16,7 +17,7 @@ from common.exceptions import ApiError, unauthorized
 from documents.models import PropertyDocument, UploadedFile
 from documents.services.storage import stored_file
 from payments.models import Subscription, UserUsage
-from userdata.models import Bookmark, Feedback, UserLocation
+from userdata.models import Bookmark, Feedback, ReportEntry, UserLocation
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +59,7 @@ def erase_user_data(user: User) -> list[str]:
     Event.objects.filter(visit__user_id=user_id).delete()
     Visit.objects.filter(user_id=user_id).delete()
     Feedback.objects.filter(Q(user_id=user_id) | Q(mobile__in=variants)).delete()
+    erase_reports(user_id, variants)
     Bookmark.objects.filter(user_id=user_id).delete()
     UserProfile.objects.filter(user_id=user_id).delete()
     UserLocation.objects.filter(user_id=user_id).delete()
@@ -68,6 +70,16 @@ def erase_user_data(user: User) -> list[str]:
     User.objects.filter(id=user_id).update(mobile=f"del_{user_id}", name=None, email=None,
                                            is_active=False, is_verified=False, updated_at=timezone.now())
     return sorted(paths)
+
+
+def erase_reports(user_id: int, variants: list[str]) -> None:
+    """Help & feedback reports (feedback_reports). Own savepoint: before docs/sql/feedback_reports.sql
+    has run the table is missing, and that must not stop the account from being deleted."""
+    try:
+        with transaction.atomic():
+            ReportEntry.objects.filter(Q(user_id=user_id) | Q(mobile__in=variants)).delete()
+    except ProgrammingError:
+        logger.warning("Account %s: feedback_reports table missing, nothing to erase", user_id)
 
 
 def remove_files(paths: list[str], user_id: int) -> None:

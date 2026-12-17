@@ -9,4 +9,5 @@ urlpatterns = [
     path("spatial/layers", views.SpatialLayers.as_view()),
     path("spatial-dp/intersect", views.DpIntersect.as_view()),
     path("spatial-dp/layers", views.DpLayers.as_view()),
+    path("layouts/nearby", views.NearbyLayouts.as_view()),
 ]
