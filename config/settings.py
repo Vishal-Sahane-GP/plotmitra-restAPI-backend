@@ -101,6 +101,8 @@ CORS_ALLOWED_ORIGINS = [
     "https://tiles.geopulsea.com",
     "https://plotmitraa.com",
     "https://www.plotmitraa.com",
+    "https://plotmitra.com",
+    "https://www.plotmitra.com",
     "https://drone.geopulsea.com",
     "capacitor://localhost",
     "http://localhost",
