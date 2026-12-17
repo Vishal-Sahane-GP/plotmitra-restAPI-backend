@@ -60,6 +60,7 @@ class UserUsage(models.Model):
     download_count = models.IntegerField(default=0, null=True)
     asr_count = models.IntegerField(default=0, null=True)
     spatial_count = models.IntegerField(default=0, null=True)
+    layout_pdf_count = models.IntegerField(default=0, null=True)  # docs/sql/user_usage_layout_pdf.sql
     created_at = models.DateTimeField(default=timezone.now, null=True)
     updated_at = models.DateTimeField(default=timezone.now, null=True)
 
