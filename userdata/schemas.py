@@ -73,3 +73,12 @@ class FeedbackIn(BaseModel):
     details: str | None = Field(None, max_length=500)
     mobile: str | None = None  # accepted but ignored: the mobile comes from the token
     meta: FeedbackMeta = FeedbackMeta()
+
+
+class FeedbackReportIn(BaseModel):
+    """Help & feedback (app): "Report a problem", "Land details are wrong", "Suggest an idea".
+    "Rate PlotMitra" keeps using FeedbackIn / POST v1/feedback."""
+    type: Literal["problem", "data", "idea"]
+    topic: str | None = Field(None, max_length=50)
+    details: str = Field(..., min_length=1, max_length=500)
+    meta: FeedbackMeta = FeedbackMeta()

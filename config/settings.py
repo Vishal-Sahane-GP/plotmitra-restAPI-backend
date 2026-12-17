@@ -46,7 +46,7 @@ SECRET_KEY = os.getenv("SECRET_KEY") or JWT_SECRET_KEY
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "*").split(",")]
 
-INSTALLED_APPS = ["corsheaders", "rest_framework", "accounts", "payments", "userdata", "documents", "land", "geo", "analytics", "exports", "amenity"]
+INSTALLED_APPS = ["corsheaders", "rest_framework", "accounts", "payments", "userdata", "documents", "land", "geo", "analytics", "exports", "amenity", "layouts"]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -62,6 +62,9 @@ DATABASES = {
     "bpmc": database("DATABASE_URL_bpmc"),
     "asr": database("DATABASE_URL_asr"),
 }
+# RERA projects (schema "rera", loaded from the MahaRERA Excel files). Without it only /api/layouts/nearby is off (503).
+if os.getenv("DATABASE_URL_maharera"):
+    DATABASES["maharera"] = database("DATABASE_URL_maharera")
 # # The separate database of the amenity survey. Without these settings only /api/amenity/ is off (503).
 # if os.getenv("DB_HOST") and os.getenv("DB_PASSWORD"):
 #     DATABASES["amenity"] = {
@@ -135,6 +138,11 @@ UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR") or BASE_DIR / "uploads")
 
 # The live server's existing app/uploaded_photos folder (amenity survey)
 AMENITY_PHOTO_DIR = Path(os.getenv("AMENITY_PHOTO_DIR") or BASE_DIR / "uploaded_photos")
+
+# RERA project PDFs: <dir>/<registration no>/Layout Approval/<file>.pdf. Private: only
+# GET /api/layouts/<project id>/documents (login, limited downloads) serves them; on the live server keep it
+# outside the code and outside the IIS site folder
+LAYOUT_PDF_DIR = Path(os.getenv("LAYOUT_PDF_DIR") or BASE_DIR / "layouts" / "pdf")
 
 # ── Map services ──────────────────────────────────────────────────────────────
 # GeoServer on the same machine (not reachable from outside); /api/wms passes requests on to it

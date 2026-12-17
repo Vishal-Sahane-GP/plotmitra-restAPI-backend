@@ -19,6 +19,7 @@ urlpatterns = [
     path("api/", include("userdata.urls")),
     path("api/", include("documents.urls")),
     path("api/", include("geo.urls")),
+    path("api/", include("layouts.urls")),
     path("api/analytics/", include("analytics.urls")),
     path("api/", include("exports.urls")),
     path("", include("amenity.urls")),

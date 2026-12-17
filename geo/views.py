@@ -9,6 +9,7 @@ import requests
 from django.conf import settings
 from django.db import transaction
 from django.http import HttpResponse
+from pydantic import BaseModel, Field
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -146,3 +147,28 @@ class DpLayers(APIView):
             "name": l["name"], "table": l["table"], "mode": l["mode"], "attributes": l["attributes"],
             "short_key": l["short_key"],
         } for l in spatial.DP_LAYERS]})
+
+
+class NearbyLayoutsRequest(BaseModel):
+    geometry: dict  # the plot (GeoJSON, 4326), as for spatial/intersect
+    radius_m: int = Field(1000, ge=1, le=5000)
+
+
+class NearbyLayouts(APIView):
+    """
+    Sanctioned layouts near a plot (app: "Nearby sanctioned layouts"). For now always none; add the search here.
+
+    Reply, each layout (the app shows only what is given; leave a field out when it is not known):
+      {"radius_m": 1000, "layouts_found": 1, "layouts": [{
+        "name": "Shree Sai Nagar", "lp_number": "PMRDA/LP/2021/0457", "distance_m": 220, "direction": "NE",
+        "status": "FINAL" | "TENTATIVE", "year_label": "Sanctioned 2021", "plots": 48, "area_ha": 3.2,
+        "authority": "PMRDA", "facts": [{"label": "Layout area", "value": "3.2 ha"}],
+        "amenities": ["Open space 10%"], "geometry": <the layout's outline, GeoJSON Polygon/MultiPolygon in 4326, or null>}]}
+    A plan check, when wanted: payments.services.tiers.require_feature or use_feature (a 402/403 shows the app's lock).
+    """
+
+    def post(self, request):
+        get_current_user(request)
+        body = parse_body(request, NearbyLayoutsRequest)
+        layouts: list[dict] = []  # TODO: the layouts within body.radius_m of body.geometry, nearest first
+        return Response({"radius_m": body.radius_m, "layouts_found": len(layouts), "layouts": layouts})

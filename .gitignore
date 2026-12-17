@@ -5,6 +5,7 @@ __pycache__/
 *.log
 uploads/
 uploaded_photos/
+layouts/pdf/
 tile_cache/
 .idea/
 .vscode/

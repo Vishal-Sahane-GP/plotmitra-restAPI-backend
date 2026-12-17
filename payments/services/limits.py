@@ -17,6 +17,7 @@ LIMITS = {
     "download": (FREE_LIMIT, None, None),
     "asr": (FREE_LIMIT, FREE_LIMIT, None),
     "spatial": (FREE_LIMIT, FREE_LIMIT, None),
+    "layout_pdf": (FREE_LIMIT, FREE_LIMIT, None),  # Pro: 10 a day instead (layouts/views.py)
 }
 
 
