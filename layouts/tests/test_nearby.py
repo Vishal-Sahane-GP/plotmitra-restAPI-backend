@@ -22,7 +22,7 @@ ROW = {
     "permissible_fsi_sqm": Decimal("50400.50"),
     "boundary_east": " 12 M Wide ROAD ", "boundary_west": "Plot No 4", "boundary_north": None,
     "boundary_south": "Gat no 12 and DP road",
-    "ulb_other_name": None, "ulb_type": "PMRDA", "distance_m": 219.6, "bearing": 44.0, "units": 48, "total": 1,
+    "ulb_other_name": None, "ulb_type": "PMRDA", "project_type": "Plotted", "distance_m": 219.6, "bearing": 44.0, "units": 48, "total": 1,
     "geometry": '{"type":"Point","coordinates":[73.6830,18.5125]}',
 }
 
@@ -63,7 +63,7 @@ class NearbyTests(TestCase):
         self.assertEqual(answer.status_code, 200)
         self.assertEqual(answer.json(), {"radius_m": 1000, "layouts_found": 1, "layouts": [{
             "name": "Shree Ganesh Nagar", "lp_number": "P52100012345", "distance_m": 220, "direction": "NE",
-            "status": "New Project", "year_label": "2019", "plots": 48, "area_ha": 4.2,
+            "status": "New Project", "project_type": "Plotted", "year_label": "2019", "plots": 48, "area_ha": 4.2,
             "permissible_fsi_sqm": 50400.5, "authority": "PMRDA",
             "roads": [{"direction": "S", "text": "Gat no 12 and DP road"}, {"direction": "E", "text": "12 M Wide ROAD"}],
             "documents": [],
@@ -97,12 +97,13 @@ class NearbyTests(TestCase):
         self.make_pro()
         empty = {**ROW, "registration_date": None, "land_area_sqm": None, "permissible_fsi_sqm": Decimal("0.00"),
                  "units": None, "bearing": None, "ulb_type": None, "ulb_other_name": "Gram Panchayat",
+                 "project_type": None,
                  "boundary_east": None, "boundary_west": "", "boundary_north": "Plot 3", "boundary_south": None}
         self.db.side_effect = lambda *a: [empty]
         layout = self.post(BODY).json()["layouts"][0]
         self.assertEqual((layout["year_label"], layout["plots"], layout["area_ha"], layout["direction"],
-                          layout["permissible_fsi_sqm"], layout["authority"], layout["roads"]),
-                         (None, None, None, None, None, "Gram Panchayat", []))
+                          layout["permissible_fsi_sqm"], layout["authority"], layout["roads"], layout["project_type"]),
+                         (None, None, None, None, None, "Gram Panchayat", [], None))
 
     def test_nothing_found(self):
         self.make_pro()

@@ -23,7 +23,7 @@ NEARBY_SQL = """
     WITH here AS (SELECT ST_SetSRID(ST_MakePoint(%(lon)s, %(lat)s), 4326)::geography AS pt)
     SELECT p.name, p.registration_no, s.name AS status, p.registration_date, p.land_area_sqm,
            p.permissible_fsi_sqm, p.boundary_east, p.boundary_west, p.boundary_north, p.boundary_south,
-           p.ulb_other_name, u.name AS ulb_type,
+           p.ulb_other_name, u.name AS ulb_type, t.name AS project_type,
            ST_AsGeoJSON(p.geom) AS geometry,
            ST_Distance(p.geom::geography, here.pt) AS distance_m,
            degrees(ST_Azimuth(here.pt, p.geom::geography)) AS bearing,
@@ -33,6 +33,7 @@ NEARBY_SQL = """
     FROM rera.project p
     CROSS JOIN here
     JOIN rera.project_status s ON s.id = p.status_id
+    LEFT JOIN rera.project_type t ON t.id = p.project_type_id
     LEFT JOIN rera.ulb_type u ON u.id = p.ulb_type_id
     WHERE p.geom IS NOT NULL
       AND ST_DWithin(p.geom::geography, here.pt, %(radius)s)
@@ -90,6 +91,7 @@ def to_layout(row: dict) -> dict:
         "distance_m": round(row["distance_m"]),
         "direction": direction(row["bearing"]),
         "status": row["status"],
+        "project_type": row["project_type"],
         "year_label": str(registered.year) if registered else None,
         "plots": int(row["units"]) if row["units"] is not None else None,
         "area_ha": round(float(area) / 10_000, 2) if area is not None else None,
