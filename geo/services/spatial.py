@@ -56,7 +56,7 @@ SPATIAL_LAYERS = [
     {"name": "Hill Station", "table": "Hill_Station", "geom_col": "geom", "attributes": ["Name", "Type", "Area_In_Ha"], "kind": "restriction"},
     {"name": "congested area", "table": "congested_area", "geom_col": "geom", "attributes": ["congested"], "kind": "restriction"},
     {"name": "restrictions", "table": "restrictions", "geom_col": "geom", "attributes": ["name"], "kind": "restriction"},
-    {"name": "Electric Line / Tower Buffer", "table": "electric_layer", "geom_col": "geom", "database": "overlays", "attributes": ["subcategor", "voltage", "operator", "buff_dist"], "kind": "restriction", "clean": clean_electric},
+    {"name": "Electric Line / Tower Buffer", "table": "electric_layer", "geom_col": "geom", "database": "overlays","attributes": ["subcategor", "voltage", "operator", "buff_dist"], "kind": "restriction", "clean": clean_electric,"clear_note": "No electric line or tower crosses this plot"},
 ]
 
 # mode "exists": only Yes/No. value_field becomes the "zone"; layers with the same group are joined into one.

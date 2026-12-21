@@ -110,13 +110,21 @@ class SpatialIntersect(APIView):
         body = parse_body(request, IntersectRequest)
         use_feature(get_user(current_user).id, "spatial")
         layers = spatial.chosen_layers(body.geometry, body.layers, spatial.SPATIAL_LAYERS)
-        matched = [r for r in (spatial.intersect_layer(layer, body.geometry, body.srid) for layer in layers) if r["count"]]
+        results, hits = [], 0
+        for layer in layers:
+            r = spatial.intersect_layer(layer, body.geometry, body.srid)
+            if r["count"]:
+                results.append(r)  # as today: kind "restriction"
+                hits += 1
+            elif layer.get("clear_note"):  # nothing found: the layer's reassurance, shown as an advantage
+                results.append({"layer": layer["name"], "table": layer["table"], "features": [], "count": 0,
+                                "kind": "advantage", "note": layer["clear_note"]})
         # Through the reply model as FastAPI did (numeric columns in features become text there)
         return Response(IntersectResponse(
             geometry_type=body.geometry["type"],
             layers_checked=len(layers),
-            layers_matched=len(matched),
-            results=matched,
+            layers_matched=hits,
+            results=results,
         ).model_dump(mode="json"))
 
 
