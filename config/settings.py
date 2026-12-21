@@ -61,6 +61,7 @@ DATABASES = {
     "default": database("DATABASE_URL"),
     "bpmc": database("DATABASE_URL_bpmc"),
     "asr": database("DATABASE_URL_asr"),
+    "overlays": database("DATABASE_URL_overlays"),
 }
 # # The separate database of the amenity survey. Without these settings only /api/amenity/ is off (503).
 # if os.getenv("DB_HOST") and os.getenv("DB_PASSWORD"):

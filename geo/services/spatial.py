@@ -8,6 +8,7 @@ A new advantage layer needs only its table and one entry here; the app picks it 
 """
 import json
 import logging
+import re
 
 from django.db import InterfaceError, OperationalError
 
@@ -15,6 +16,32 @@ from common.db import fetch_all
 from common.exceptions import ApiError
 
 logger = logging.getLogger(__name__)
+
+# electric_layer's subcategor (OSM labels) -> what the app shows
+ELECTRIC_TYPES = {
+    "poles_buffer": "Transmission tower",
+    "Transmission line (power=line)": "Transmission line",
+    "Distribution line (power=minor_line)": "Distribution line",
+    "Power cable (power=cable)": "Power cable",
+    "Substation": "Substation",
+}
+
+
+def voltage_label(value: str | None) -> str | None:
+    """Volts as OSM writes them -> readable: "220000;132000" -> "220 kV / 132 kV", "433" -> "433 V", "0" or empty -> None"""
+    volts = [int(v) for v in re.split(r"[;,\-]", value or "") if v.strip().isdigit() and int(v) > 0]
+    return " / ".join(f"{v / 1000:g} kV" if v >= 1000 else f"{v} V" for v in volts) or None
+
+
+def clean_electric(row: dict) -> dict:
+    buffer = float(row["buff_dist"] or 0)
+    return {
+        "type": ELECTRIC_TYPES.get(row["subcategor"], row["subcategor"]),
+        "voltage": voltage_label(row["voltage"]),
+        "operator": row["operator"],
+        "buffer_m": (int(buffer) if buffer.is_integer() else round(buffer, 1)) or None,
+    }
+
 
 # name: shown in the reply; table / geom_col: exact (case-sensitive) names; attributes: columns returned;
 # srid: the geometry column's projection, only needed when it is not 4326; kind / note: see the top of this file
@@ -29,6 +56,7 @@ SPATIAL_LAYERS = [
     {"name": "Hill Station", "table": "Hill_Station", "geom_col": "geom", "attributes": ["Name", "Type", "Area_In_Ha"], "kind": "restriction"},
     {"name": "congested area", "table": "congested_area", "geom_col": "geom", "attributes": ["congested"], "kind": "restriction"},
     {"name": "restrictions", "table": "restrictions", "geom_col": "geom", "attributes": ["name"], "kind": "restriction"},
+    {"name": "Electric Line / Tower Buffer", "table": "electric_layer", "geom_col": "geom", "database": "overlays", "attributes": ["subcategor", "voltage", "operator", "buff_dist"], "kind": "restriction", "clean": clean_electric},
 ]
 
 # mode "exists": only Yes/No. value_field becomes the "zone"; layers with the same group are joined into one.
@@ -64,15 +92,18 @@ def intersect_layer(layer: dict, geometry: dict, srid: int | None) -> dict:
     params = {"geojson": json.dumps(geometry), "srid": srid}
     try:
         if layer.get("mode") == "exists":
-            found = fetch_all("bpmc", f"""
+            found = fetch_all(layer.get("database", "bpmc"), f"""
                 SELECT EXISTS (SELECT 1 FROM "public"."{table}" WHERE ST_Intersects("{geom}", {shape})) AS found
             """, params)[0]["found"]
             features, count = [{"intersect": "Yes" if found else "No"}], 1 if found else 0
         else:
             columns = ", ".join(f'"{c}"' for c in layer["attributes"])
-            features = fetch_all("bpmc", f"""
+            features = fetch_all(layer.get("database", "bpmc"), f"""
                 SELECT {columns} FROM "public"."{table}" WHERE ST_Intersects("{geom}", {shape})
             """, params)
+            if layer.get("clean"):  # readable values; one line in several segments then gives identical rows, kept once
+                unique = {json.dumps(row, sort_keys=True, default=str): row for row in map(layer["clean"], features)}
+                features = list(unique.values())
             count = len(features)
     except (OperationalError, InterfaceError):
         raise  # database down or too slow: "no match" would wrongly say that nothing restricts the plot
