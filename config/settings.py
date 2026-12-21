@@ -61,6 +61,7 @@ DATABASES = {
     "default": database("DATABASE_URL"),
     "bpmc": database("DATABASE_URL_bpmc"),
     "asr": database("DATABASE_URL_asr"),
+    "overlays": database("DATABASE_URL_overlays"),
 }
 # RERA projects (schema "rera", loaded from the MahaRERA Excel files). Without it only /api/layouts/nearby is off (503).
 if os.getenv("DATABASE_URL_maharera"):
