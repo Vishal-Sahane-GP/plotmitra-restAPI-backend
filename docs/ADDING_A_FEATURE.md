@@ -22,7 +22,6 @@ Every app has the same layout (see the README). Put each kind of code in its pla
 - **Plan limits:** `payments.services.limits.use_feature(user_id, "<feature>")`. Plan tier: `payments.services.tiers`.
 - **Errors:** `raise ApiError(status, "message")` (from `common.exceptions`). The apps read `{"detail": ...}`.
 - **Settings and secrets** come from `.env` through `config/settings.py`. Add new keys to `.env.example` too.
-- Run `python manage.py test` before deploying. Tests never touch the real databases.
 
 ## Example: a new payment provider (Apple)
 
@@ -32,4 +31,3 @@ Every app has the same layout (see the README). Put each kind of code in its pla
    Razorpay's order id today, so it needs a column or table for Apple's transaction id), then call
    `payments.services.subscriptions.activate_subscription(txn)`, the same function Razorpay uses.
 4. `payments/urls.py`: a new path such as `apple/verify`.
-5. `payments/tests/test_apple.py`: tests with Apple's answer replaced.

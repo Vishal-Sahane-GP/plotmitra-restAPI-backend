@@ -9,7 +9,6 @@ python -m venv env
 env\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env        (fill in the live server's values)
-python manage.py test         (in-memory database, never the real one)
 python manage.py runserver 8001
 ```
 
