@@ -43,6 +43,15 @@ def clean_electric(row: dict) -> dict:
     }
 
 
+def clean_midc(row: dict) -> dict:
+    area = row["midc_area"]
+    return {
+        "name": row["ia_name"],
+        "code": row["midccode"],
+        "area_ha": round(float(area), 1) if area is not None else None,
+    }
+
+
 # name: shown in the reply; table / geom_col: exact (case-sensitive) names; attributes: columns returned;
 # srid: the geometry column's projection, only needed when it is not 4326; kind / note: see the top of this file
 SPATIAL_LAYERS = [
@@ -57,6 +66,9 @@ SPATIAL_LAYERS = [
     {"name": "congested area", "table": "congested_area", "geom_col": "geom", "attributes": ["congested"], "kind": "restriction"},
     {"name": "restrictions", "table": "restrictions", "geom_col": "geom", "attributes": ["name"], "kind": "restriction"},
     {"name": "Electric Line / Tower Buffer", "table": "electric_layer", "geom_col": "geom", "database": "overlays", "attributes": ["subcategor", "voltage", "operator", "buff_dist"], "kind": "restriction", "clean": clean_electric,"clear_note": "No electric line or tower crosses this plot"},
+    {"name": "MIDC Industrial Area", "table": "midc_boundries", "geom_col": "geom", "database": "overlays",
+     "attributes": ["ia_name", "midccode", "midc_area"], "kind": "restriction", "clean": clean_midc,
+     "clear_note": "Plot is not inside any MIDC industrial area"},
 ]
 
 # mode "exists": only Yes/No. value_field becomes the "zone"; layers with the same group are joined into one.
