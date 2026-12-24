@@ -6,6 +6,8 @@ import logging
 from collections import defaultdict
 from datetime import datetime, time, timedelta, timezone
 
+from django.db.models import Value
+from django.db.models.functions import Greatest
 from django.utils import timezone as dj_timezone
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -104,13 +106,17 @@ class TrackEvent(APIView):
 
 
 class TrackHeartbeat(APIView):
-    """How long the session has lasted so far (sent every so often while the app is open)"""
+    """How long the session has lasted so far (sent every so often while the app is open).
+    Keeps the larger duration, so a late or out-of-order heartbeat can't make a session shorter."""
 
     def post(self, request):
         get_current_user(request)
         body = parse_body(request, SessionHeartbeat)
         visit = own_visit(body.session_id, token_user_id(request))
-        Visit.objects.filter(id=visit.id).update(last_activity=dj_timezone.now(), session_duration=body.duration)
+        Visit.objects.filter(id=visit.id).update(
+            last_activity=dj_timezone.now(),
+            session_duration=Greatest("session_duration", Value(body.duration)),
+        )
         return Response({"status": "updated", "session_id": body.session_id})
 
 

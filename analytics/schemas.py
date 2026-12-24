@@ -29,7 +29,7 @@ class EventCreate(BaseModel):
 
 class SessionHeartbeat(BaseModel):
     session_id: str
-    duration: int
+    duration: int = Field(..., ge=0)
 
 
 class VisitResponse(BaseModel):

@@ -66,9 +66,7 @@ SPATIAL_LAYERS = [
     {"name": "congested area", "table": "congested_area", "geom_col": "geom", "attributes": ["congested"], "kind": "restriction"},
     {"name": "restrictions", "table": "restrictions", "geom_col": "geom", "attributes": ["name"], "kind": "restriction"},
     {"name": "Electric Line / Tower Buffer", "table": "electric_layer", "geom_col": "geom", "database": "overlays", "attributes": ["subcategor", "voltage", "operator", "buff_dist"], "kind": "restriction", "clean": clean_electric,"clear_note": "No electric line or tower crosses this plot"},
-    {"name": "MIDC Industrial Area", "table": "midc_boundries", "geom_col": "geom", "database": "overlays",
-     "attributes": ["ia_name", "midccode", "midc_area"], "kind": "restriction", "clean": clean_midc,
-     "clear_note": "Plot is not inside any MIDC industrial area"},
+    {"name": "MIDC Industrial Area", "table": "midc_boundries", "geom_col": "geom", "database": "overlays","attributes": ["ia_name", "midccode", "midc_area"], "kind": "restriction", "clean": clean_midc,"clear_note": "Plot is not inside any MIDC industrial area"},
 ]
 
 # mode "exists": only Yes/No. value_field becomes the "zone"; layers with the same group are joined into one.
